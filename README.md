@@ -36,7 +36,7 @@
 
 ### Option A : le `.exe` tout prêt (le plus simple)
 
-1. Va dans l'onglet **[Releases](../../releases)** du dépôt et télécharge `Claudio.exe`. C'est un seul fichier d'environ 80 Mo, sans rien d'autre à installer.
+1. Va dans l'onglet **[Releases](https://github.com/sacha9214/claudio/releases/latest)** du dépôt et télécharge `Claudio.exe`. C'est un seul fichier d'environ 80 Mo, sans rien d'autre à installer.
 2. Mets-le où tu veux (par exemple `C:\Program Files\Claudio\` ou ton Bureau) et double-clique dessus.
 3. **SmartScreen** peut afficher « Windows a protégé votre ordinateur », car l'exe n'est pas signé. Clique sur *Informations complémentaires*, puis sur *Exécuter quand même*. Si Defender bloque le fichier, autorise-le dans *Sécurité Windows › Protection contre les virus et menaces › Historique de protection*.
 4. Claudio ne s'ouvre pas en fenêtre : une icône **✦** apparaît dans la zone de notification (en bas à droite, flèche ^) et une petite barre s'affiche en haut de l'écran.
