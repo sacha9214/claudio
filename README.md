@@ -1,99 +1,99 @@
 # Claudio
 
-**Claudio est un assistant qui pilote ton ordinateur à la voix avec Claude.** Tu parles ou tu écris ; il regarde l'écran, clique, tape, utilise les raccourcis et les menus, puis te répond en une phrase.
+**Claudio is a voice assistant that controls your computer with Claude.** You talk or type; it looks at your screen, clicks, types, uses shortcuts and menus, then answers in one sentence.
 
-- **macOS** : version native en Swift (`mac/`), testée tous les jours.
-- **Windows** : portage en C# / .NET 8 (`windows/`). Il compile et passe ses tests, mais n'a pas encore été lancé sur un vrai PC Windows. Les retours sont bienvenus.
+- **macOS**: native Swift app (`mac/`), used every day.
+- **Windows**: C# / .NET 8 port (`windows/`). It builds and passes its tests, but has not run on a real Windows PC yet. Feedback is welcome.
 
-> Projet personnel et open source, **non officiel**. Il n'est affilié ni à Anthropic ni à OpenAI.
-> Il s'inspire de l'expérience « contrôle de l'ordinateur » de Skydive (ChatGPT), recodée de zéro sur l'API Claude.
+> Personal, open source, **unofficial** project. It is not affiliated with Anthropic or OpenAI.
+> It is inspired by the computer-use experience of Skydive (ChatGPT), rebuilt from scratch on the Claude API.
 
-*English summary at the bottom.*
+> 🇫🇷 **Language**: voice recognition and the interface are in **French** for now. You can type requests in any language. An English voice mode is a welcome contribution.
 
-## Ce qu'il sait faire
+## What it can do
 
-- **Voix en continu** (reconnaissance sur l'appareil). Tu peux continuer à parler pendant qu'il agit : « ouvre Chrome… et va sur Gmail ». Les corrections sont prises en compte en cours de route (« non, plutôt 25 × 8 »).
-- **Rapide** : une action simple prend environ 1 s, un clic de test de réaction environ 0,8 s. Il démarre avec Claude Haiku 5.5 et passe automatiquement sur Claude Sonnet 5.5 quand ça coince.
-- **Il voit et comprend l'interface** :
-  - capture d'écran en continu ;
-  - lecture de l'Accessibilité (UI Automation sous Windows), y compris le contenu des pages web ;
-  - clic sur un bouton par son nom, sans viser ;
-  - menus, raccourcis réels du système, presse-papiers, texte sélectionné (« traduis ça »).
-- **Il montre** : flèches, cercles et étiquettes à l'écran (« montre-moi où est… »), sans cliquer.
-- **Mémoire** : il retient tes préférences entre les sessions.
-- **Tu gardes la main** :
-  - si tu touches la souris, il fait une pause puis reprend ;
-  - Échap ×2 ou ⌘⇧. (Ctrl+Maj+. sous Windows) l'arrêtent tout de suite.
-- **Garde-fous vérifiés dans le code**, pas seulement demandés au modèle :
-  - jamais de frappe dans un champ mot de passe ;
-  - validation obligatoire avant d'envoyer, supprimer, acheter ou publier ;
-  - « sans cliquer » veut vraiment dire sans cliquer ;
-  - le texte affiché à l'écran n'est jamais pris pour une instruction.
+- **Continuous voice** (on-device recognition). You can keep talking while it works: "open Chrome… and go to Gmail". Corrections are taken into account on the way ("no, make it 25 × 8").
+- **Fast**: a simple action takes about 1 s, a reaction-test click about 0.8 s. It starts with Claude Haiku 5.5 and switches to Claude Sonnet 5.5 automatically when it gets stuck.
+- **It sees and understands the interface**:
+  - continuous screen capture;
+  - reads the Accessibility tree (UI Automation on Windows), including web page content;
+  - clicks a button by its name, without aiming;
+  - menus, real system shortcuts, clipboard, selected text ("translate this").
+- **It can show you**: arrows, circles and labels on screen ("show me where… is"), without clicking.
+- **Memory**: it remembers your preferences between sessions.
+- **You stay in control**:
+  - if you touch the mouse, it pauses, then resumes;
+  - Esc ×2 or ⌘⇧. (Ctrl+Shift+. on Windows) stops it immediately.
+- **Safety checks enforced in code**, not just asked of the model:
+  - it never types into a password field;
+  - it asks for confirmation before sending, deleting, buying or publishing;
+  - "without clicking" really means without clicking;
+  - text shown on screen is never treated as an instruction.
 
-## Installation pas à pas (Windows)
+## Step-by-step install (Windows)
 
-> Le portage Windows compile et passe ses tests, mais n'a pas encore tourné sur un vrai PC. Si quelque chose coince, ouvre une *issue* avec le contenu de `%APPDATA%\Claudio\Claudio.log`.
+> The Windows port builds and passes its tests, but has not run on a real PC yet. If something breaks, open an *issue* with the contents of `%APPDATA%\Claudio\Claudio.log`.
 
-### Option A : le `.exe` tout prêt (le plus simple)
+### Option A: the ready-made `.exe` (easiest)
 
-1. Va dans l'onglet **[Releases](https://github.com/sacha9214/claudio/releases)** du dépôt et télécharge `Claudio.exe`. C'est un seul fichier d'environ 80 Mo, sans rien d'autre à installer.
-2. Mets-le où tu veux (par exemple `C:\Program Files\Claudio\` ou ton Bureau) et double-clique dessus.
-3. **SmartScreen** peut afficher « Windows a protégé votre ordinateur », car l'exe n'est pas signé. Clique sur *Informations complémentaires*, puis sur *Exécuter quand même*. Si Defender bloque le fichier, autorise-le dans *Sécurité Windows › Protection contre les virus et menaces › Historique de protection*.
-4. Claudio ne s'ouvre pas en fenêtre : une icône **✦** apparaît dans la zone de notification (en bas à droite, flèche ^) et une petite barre s'affiche en haut de l'écran.
-5. Ajoute tes identifiants Claude API (voir [plus bas](#identifiants-claude-api)).
-6. Autorise le micro : *Paramètres › Confidentialité et sécurité › Microphone* : active « Autoriser les applications de bureau à accéder au microphone ».
-7. Pour la voix en français :
-   - *Paramètres › Heure et langue › Langue et région* : ajoute **Français (France)** avec la reconnaissance vocale ;
-   - *Paramètres › Confidentialité et sécurité › Voix* : active **Reconnaissance vocale en ligne**.
-   - Sans ces réglages, tu peux toujours écrire tes demandes.
-8. Appuie sur **Alt+Espace** (ou Ctrl+Alt+Espace si PowerToys l'utilise déjà ; le menu ✦ indique le raccourci retenu) et dis par exemple : « ouvre la calculatrice et calcule 12 fois 7 ».
+1. Go to the repo's **[Releases](https://github.com/sacha9214/claudio/releases)** tab and download `Claudio.exe`. It is a single file of about 80 MB, with nothing else to install.
+2. Put it anywhere (for example `C:\Program Files\Claudio\` or your Desktop) and double-click it.
+3. **SmartScreen** may show "Windows protected your PC", because the exe is not signed. Click *More info*, then *Run anyway*. If Defender blocks the file, allow it in *Windows Security › Virus & threat protection › Protection history*.
+4. Claudio does not open a window: a **✦** icon appears in the notification area (bottom right, ^ arrow) and a small bar appears at the top of the screen.
+5. Add your Claude API credentials (see [below](#claude-api-credentials)).
+6. Allow the microphone: *Settings › Privacy & security › Microphone*: turn on "Let desktop apps access your microphone".
+7. For voice (French):
+   - *Settings › Time & language › Language & region*: add **Français (France)** with speech recognition;
+   - *Settings › Privacy & security › Speech*: turn on **Online speech recognition**.
+   - Without these settings, you can still type your requests.
+8. Press **Alt+Space** (or Ctrl+Alt+Space if PowerToys already uses it; the ✦ menu shows the shortcut in use) and say, for example: "ouvre la calculatrice et calcule 12 fois 7".
 
-### Option B : compiler soi-même
+### Option B: build it yourself
 
-1. Installe Git et le SDK .NET 8. Dans PowerShell :
+1. Install Git and the .NET 8 SDK. In PowerShell:
    ```powershell
    winget install Git.Git
    winget install Microsoft.DotNet.SDK.8
    ```
-2. Récupère le projet et compile :
+2. Get the project and build:
    ```powershell
    git clone https://github.com/sacha9214/claudio.git
    cd claudio\windows
    dotnet publish Claudio.Win -c Release -o publish
    ```
-3. Lance `publish\Claudio.exe`, puis reprends l'option A à partir de l'étape 3.
+3. Run `publish\Claudio.exe`, then continue with option A from step 3.
 
-Pour vérifier la logique sans toucher à l'écran : `dotnet run --project Claudio.Tests`.
+To check the logic without touching the screen: `dotnet run --project Claudio.Tests`.
 
-Configuration requise : Windows 11, ou Windows 10 version 2004 ou plus récente, en 64 bits.
+Requirements: Windows 11, or Windows 10 version 2004 or later, 64-bit.
 
-## Installation pas à pas (macOS)
+## Step-by-step install (macOS)
 
-Configuration requise : un Mac Apple Silicon (M1 ou plus récent) sous macOS 15 ou plus récent. L'effet verre demande macOS 26.
+Requirements: an Apple Silicon Mac (M1 or later) on macOS 15 or later. The glass effect needs macOS 26.
 
-1. Installe les outils de développement d'Apple :
+1. Install Apple's developer tools:
    ```bash
    xcode-select --install
    ```
-2. Récupère le projet, compile et installe l'app dans `/Applications` :
+2. Get the project, build it and install the app in `/Applications`:
    ```bash
    git clone https://github.com/sacha9214/claudio.git
    ```
    ```bash
    cd claudio/mac && ./build.sh --install
    ```
-3. Ajoute tes identifiants Claude API (voir [plus bas](#identifiants-claude-api)).
-4. Lance **Claudio** depuis le dossier Applications. Une petite barre apparaît en haut au centre de l'écran.
-5. Dans *Réglages Système › Confidentialité et sécurité*, autorise Claudio pour **Accessibilité**, **Enregistrement de l'écran et audio système**, **Micro** et **Reconnaissance vocale**, puis relance-le.
-6. Appuie sur **⌥Espace** et parle (ou écris).
+3. Add your Claude API credentials (see [below](#claude-api-credentials)).
+4. Launch **Claudio** from the Applications folder. A small bar appears at the top centre of the screen.
+5. In *System Settings › Privacy & Security*, allow Claudio for **Accessibility**, **Screen & System Audio Recording**, **Microphone** and **Speech Recognition**, then relaunch it.
+6. Press **⌥Space** and talk (or type).
 
-Pour que macOS garde les autorisations après chaque recompilation, crée dans *Trousseaux d'accès* un certificat de signature de code nommé **Claudio Local** (*Assistant de certification › Créer un certificat*, type « Signature de code »). `build.sh` l'utilise automatiquement.
+To keep macOS permissions across rebuilds, create a code-signing certificate named **Claudio Local** in *Keychain Access* (*Certificate Assistant › Create a Certificate*, type "Code Signing"). `build.sh` uses it automatically.
 
-## Identifiants Claude API
+## Claude API credentials
 
-Claudio utilise **ton propre** compte Claude API. Aucune clé n'est fournie ni écrite dans ce dépôt, et l'usage est facturé sur ton compte, selon les tarifs d'Anthropic (Haiku 5.5, le modèle par défaut, est le moins cher).
+Claudio uses **your own** Claude API account. No key is provided or stored in this repo, and usage is billed to your account at Anthropic's prices (Haiku 5.5, the default model, is the cheapest).
 
-**1. Avec la CLI Anthropic (recommandé sur Mac)**
+**1. With the Anthropic CLI (recommended on Mac)**
 
 ```bash
 brew install anthropics/tap/ant
@@ -103,56 +103,40 @@ brew install anthropics/tap/ant
 ant auth login
 ```
 
-Le navigateur s'ouvre, tu te connectes, et Claudio retrouve le jeton tout seul.
+Your browser opens, you sign in, and Claudio picks up the token by itself.
 
-**2. Avec une clé API (Windows ou Mac)**
+**2. With an API key (Windows or Mac)**
 
-1. Va sur [platform.claude.com](https://platform.claude.com) (la Claude Console), crée un compte, ajoute un moyen de paiement ou des crédits, puis crée une clé dans **API Keys**.
-2. Donne-la à Claudio, d'une de ces trois façons :
-   - **Windows** : menu ✦ › *Identifiants Claude API…*. Le dossier `%APPDATA%\Claudio` s'ouvre : crée un fichier `api_key` (sans extension) qui contient seulement la clé.
-   - **Mac** : crée le fichier `~/.config/claudio/api_key` qui contient seulement la clé.
-   - **Variable d'environnement** :
-     - Windows (PowerShell) : `setx ANTHROPIC_API_KEY "ta-clé"`, puis relance Claudio.
-     - Mac : `export ANTHROPIC_API_KEY=...` dans ton shell.
-3. Ne partage jamais ta clé et ne l'ajoute jamais dans un commit. Le `.gitignore` du dépôt exclut les fichiers `api_key`.
+1. Go to [platform.claude.com](https://platform.claude.com) (the Claude Console), create an account, add a payment method or credits, then create a key under **API Keys**.
+2. Give it to Claudio in one of three ways:
+   - **Windows**: ✦ menu › *Identifiants Claude API…* (Claude API credentials). The `%APPDATA%\Claudio` folder opens: create a file named `api_key` (no extension) that contains only the key.
+   - **Mac**: create the file `~/.config/claudio/api_key` containing only the key.
+   - **Environment variable**:
+     - Windows (PowerShell): `setx ANTHROPIC_API_KEY "your-key"`, then restart Claudio.
+     - Mac: `export ANTHROPIC_API_KEY=...` in your shell.
+3. Never share your key and never commit it. The repo's `.gitignore` excludes `api_key` files.
 
-Ordre de recherche : `ant`, puis `ANTHROPIC_API_KEY`, puis le fichier `api_key`.
+Lookup order: `ant`, then `ANTHROPIC_API_KEY`, then the `api_key` file.
 
-**Confidentialité** : à chaque demande, des captures de ton écran sont envoyées à l'API Claude d'Anthropic. N'utilise pas Claudio sur un écran qui affiche ce que tu ne veux pas envoyer.
+**Privacy**: with every request, screenshots of your screen are sent to Anthropic's Claude API. Don't use Claudio on a screen showing anything you don't want to send.
 
 ## Modes
 
-| Mode | Modèle | Pour quoi |
+| Mode | Model | Best for |
 |---|---|---|
-| **Éclair auto** (par défaut) | Haiku 5.5, puis Sonnet 5.5 si besoin | Le meilleur compromis entre vitesse et fiabilité |
-| Éclair+ | Sonnet 5.5 | Tâches plus difficiles, un peu plus lent |
-| Malin | Sonnet 5.5 avec réflexion | Tâches longues |
-| Normal / Rapide | Haiku 5.5 | Outils de computer use classiques |
+| **Éclair auto** (default) | Haiku 5.5, then Sonnet 5.5 if needed | The best balance of speed and reliability |
+| Éclair+ | Sonnet 5.5 | Harder tasks, a bit slower |
+| Malin | Sonnet 5.5 with thinking | Long tasks |
+| Normal / Rapide | Haiku 5.5 | Standard computer-use tools |
 
 ## Tests
 
-- **Mac** :
-  - `Claudio --selftest` vérifie les raccourcis, la voix et les commandes ;
-  - `--bench` lance le test de réaction ;
-  - `--task "…"` exécute une demande sans la dire.
-- **Windows** : `dotnet run --project Claudio.Tests` (et `-- --api-check` pour tester l'API).
+- **Mac**:
+  - `Claudio --selftest` checks shortcuts, voice and commands;
+  - `--bench` runs the reaction test;
+  - `--task "…"` runs a request without speaking it.
+- **Windows**: `dotnet run --project Claudio.Tests` (and `-- --api-check` to test the API).
 
-## Licence
+## License
 
-[MIT](LICENSE). Fais-en ce que tu veux. Les contributions, et surtout les essais sous Windows, sont les bienvenus.
-
----
-
-## English summary
-
-**Claudio is a voice-driven computer-use assistant built on Claude.** Talk or type, and it looks at your screen, clicks, types, uses shortcuts and menus, then answers in one sentence.
-
-- **macOS**: native Swift app, tested daily.
-- **Windows**: C#/.NET 8 port. It builds and passes its tests, but has not yet been run on real Windows hardware. Feedback welcome.
-- **Models**: Claude Haiku 5.5, escalating to Sonnet 5.5 when stuck. A simple action takes about 1 s.
-- **Safety checks are enforced in code**:
-  - no typing into password fields;
-  - mandatory confirmation before sending, deleting, buying or publishing;
-  - "show me" never clicks.
-- **Credentials and privacy**: uses your own Claude API account (`ant auth login` or `ANTHROPIC_API_KEY`). Screenshots are sent to the Anthropic API.
-- **Status**: unofficial personal project, not affiliated with Anthropic or OpenAI. MIT licensed.
+[MIT](LICENSE). Do what you want with it. Contributions are welcome, especially testing on Windows.
