@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import NaturalLanguage
 
 typealias JSON = [String: Any]
 
@@ -9,10 +10,10 @@ enum Mode: String, CaseIterable {
     case normal, rapide, eclair, eclairPlus, malin
     var title: String {
         switch self {
-        case .eclairPlus: return "Éclair+ — Sonnet 5.5, commandes texte (le plus proche de Skydive)"
-        case .eclair: return "Éclair auto — Haiku 5.5, passe sur Sonnet 5.5 si ça coince (recommandé)"
+        case .eclairPlus: return "Éclair+ — Sonnet 5.5, text commands"
+        case .eclair: return "Éclair auto — Haiku 5.5, switches to Sonnet 5.5 when stuck (recommended)"
         case .normal: return "Normal — Haiku 5.5"
-        case .rapide: return "Rapide — Haiku 5.5 sans réflexion"
+        case .rapide: return "Rapide — Haiku 5.5 without thinking"
         case .malin: return "Malin — Sonnet 5.5"
         }
     }
@@ -177,6 +178,7 @@ final class Agent {
 
     static let system = """
     Tu es Claudio : tu contrôles le Mac (macOS) de l'utilisateur pour faire ce qu'il demande, le plus vite possible.
+    Langue : les messages de `done` et `ask` sont dans la langue de la demande de l'utilisateur (anglais si elle n'est pas claire), même si ces consignes sont en français.
 
     Écran : images {W}x{H} px ; coordonnées dans cet espace, origine en haut à gauche. Le curseur est visible.
 
@@ -238,7 +240,7 @@ final class Agent {
       réponds directement dans done, sans toucher à l'écran ni ouvrir d'app — sauf si on te demande de l'écrire quelque part.
     - Reste dans l'app de la tâche. Ne clique jamais dans une autre app (Discord, messagerie, appel…) sans que
       la tâche le demande. Si une étape échoue deux fois, arrête-toi : `done` en expliquant ce qui bloque.
-    - Quand c'est fini, appelle `done` avec une phrase courte en français.
+    - Quand c'est fini, appelle `done` avec une phrase courte, dans la langue de la demande de l'utilisateur (anglais par défaut).
 
     Montrer : `annotate` dessine à l'écran (cercle, flèche, texte) pour montrer ou expliquer quelque chose.
 
@@ -343,11 +345,11 @@ final class Agent {
         let l = m.lowercased()
         return ["n'ai pas pu", "pas réussi", "impossible", "je ne peux pas", "bloqu", "échou", "je n'arrive pas",
                 "n'a pas abouti", "sans succès", "pas trouvé", "introuvable", "n'ai trouvé aucun", "je n'ai trouvé", "aucun résultat",
-                "n'est pas celui", "pas le bon", "je ne vois aucun", "je ne vois pas", "il faudrait peut-être"].contains { l.contains($0) }
+                "n'est pas celui", "pas le bon", "je ne vois aucun", "je ne vois pas", "il faudrait peut-être", "couldn't", "could not", "unable to", "can't", "cannot", "failed", "not found", "no results", "didn't find", "did not find", "i don't see", "i do not see", "isn't the right", "wrong one"].contains { l.contains($0) }
     }
     static func isCorrection(_ t: String) -> Bool {
         let l = t.lowercased()
-        return ["non", "pas ça", "plutôt", "en fait", "attends", "c'est pas", "mais non", "je t'ai dit", "je veux dire", "pas comme ça", "tu t'es trompé"]
+        return ["non", "pas ça", "plutôt", "en fait", "attends", "c'est pas", "mais non", "je t'ai dit", "je veux dire", "pas comme ça", "tu t'es trompé", "no,", "not that", "actually", "i meant", "i mean", "wrong", "that's not"]
             .contains { l.hasPrefix($0) || l.contains(" " + $0 + " ") }
     }
     static var useFallbacks: Bool { UserDefaults.standard.object(forKey: "fallbacks") as? Bool ?? true }
@@ -455,7 +457,7 @@ final class Agent {
         let selection = await Task.detached { AXTree.selectedText() }.value
         // image prise APRÈS la demande (sinon on peut montrer au modèle un écran périmé)
         cap.waitSettled(after: metrics.submitAt, max: 0.4)
-        guard let (first, seen0) = shot() else { return "Pas d'image de l'écran (autorise l'enregistrement de l'écran)." }
+        guard let (first, seen0) = shot() else { return "No screen image (allow Screen Recording)." }
         var seenAt = seen0
         let app = NSWorkspace.shared.frontmostApplication?.localizedName ?? "?"
         // suite de la conversation précédente si elle date de moins de 5 min (comme Skydive)
@@ -476,6 +478,7 @@ final class Agent {
             intro += "Texte sélectionné par l'utilisateur : « \(sel) »\nNote : s'il parle de « ça », « ce texte » ou de ce qu'il regarde, il parle peut-être de cette sélection (ou d'autre chose de visible).\n"
         }
         intro += "Demande : \(task)"
+        intro += "\nLangue de la réponse (done, ask) : \(Agent.replyLanguage(task)) — écris le message de done dans cette langue, même pour les noms d'apps."
         if !follow { let mem = Memory.load(); if !mem.isEmpty { intro = "Ta mémoire (faits retenus) :\n\(mem)\n\n" + intro } }
         var pending: [JSON] = [["role": "user", "content": (follow ? convo!.carry : []) + [
             ["type": "text", "text": intro], first] as [JSON]]]
@@ -483,8 +486,8 @@ final class Agent {
         var nudged = false
 
         for turn in 0..<80 {
-            if stop { return "Arrêté." }
-            onStatus("réfléchit…")
+            if stop { return "Stopped." }
+            onStatus("thinking…")
             metrics.turns += 1
             let turnStart = CFAbsoluteTimeGetCurrent()
             let asm = Assembler()
@@ -551,10 +554,10 @@ final class Agent {
                     case ("thread_unsupported_request", _), ("thread_not_found", .create):
                         Log.w("threads indisponibles (\(ec!)) → sans thread"); threadsSupported = false; attempt = .none
                     default:
-                        return "Erreur API \(code) : \(txt.prefix(300))"
+                        return "API error \(code): \(txt.prefix(300))"
                     }
                 }
-                guard let bytes = streamBytes else { return "Erreur API : thread impossible." }
+                guard let bytes = streamBytes else { return "API error: thread unavailable." }
                 for try await line in bytes.lines {
                     guard line.hasPrefix("data:") else { continue }
                     let payload = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
@@ -574,7 +577,7 @@ final class Agent {
             metrics.inputTokens += asm.usage["input_tokens"] as? Int ?? 0
             metrics.cacheRead += asm.usage["cache_read_input_tokens"] as? Int ?? 0
             metrics.outputTokens += asm.usage["output_tokens"] as? Int ?? 0
-            if asm.stopReason == "refusal" { return "Claude a refusé cette demande." }
+            if asm.stopReason == "refusal" { return "Claude declined this request." }
             history.append(["role": "assistant", "content": asm.cleanBlocks])
             let acts = asm.blocks.filter { $0["type"] as? String == "tool_use" }.map { b -> String in
                 let n = b["name"] as? String ?? "?"
@@ -700,7 +703,7 @@ final class Agent {
             }
             pending = [["role": "user", "content": res]]
         }
-        return "Limite d'étapes atteinte."
+        return "Step limit reached."
     }
 
     private var lastActionAt = 0.0
@@ -743,21 +746,27 @@ final class Agent {
 
     static func showOnly(_ t: String) -> Bool {
         let l = t.lowercased()
-        return ["sans cliquer", "ne clique pas", "sans appuyer", "montre-moi", "montre moi", "indique-moi où", "où se trouve", "où est le", "où est la"]
-            .contains { l.contains($0) } && !["puis clique", "et clique", "puis appuie", "et appuie", "et ouvre", "puis ouvre"].contains { l.contains($0) }
+        return ["sans cliquer", "ne clique pas", "sans appuyer", "montre-moi", "montre moi", "indique-moi où", "où se trouve", "où est le", "où est la", "without clicking", "don't click", "do not click", "without pressing", "show me where", "where is", "where's", "point to"]
+            .contains { l.contains($0) } && !["puis clique", "et clique", "puis appuie", "et appuie", "et ouvre", "puis ouvre", "and click", "then click", "and press", "then press", "and open", "then open"].contains { l.contains($0) }
     }
 
+    /// Langue dans laquelle répondre : celle de la demande, anglais si elle est trop courte ou ambiguë.
+    static func replyLanguage(_ t: String) -> String {
+        let r = NLLanguageRecognizer(); r.processString(t)
+        guard let (lang, p) = r.languageHypotheses(withMaximum: 1).first, p >= 0.5 else { return "English" }
+        return Locale(identifier: "en").localizedString(forLanguageCode: lang.rawValue) ?? "English"
+    }
     static func wantsInfo(_ t: String) -> Bool {
         let l = " " + t.lowercased() + " "
         if l.contains("?") { return true }
         // tâches répétées ou qui dépendent de ce qui apparaît : il faut voir l'écran avant de finir
-        if [" recommence", " répète", " jusqu'à", " jusqu’à", " dès qu", " à chaque", " chaque fois", " tant que", " toutes les", " tous les"].contains(where: { l.contains($0) }) { return true }
+        if [" recommence", " répète", " jusqu'à", " jusqu’à", " dès qu", " à chaque", " chaque fois", " tant que", " toutes les", " tous les", " repeat", " until", " every time", " each time", " whenever", " as long as", " all the ", " every "].contains(where: { l.contains($0) }) { return true }
         // bascules (son, Wi-Fi, mode…) : l'état après le clic doit être vérifié sur l'image
         if [" coupe", " couper", " remets le son", " mets le son", " active", " activer", " désactive", " désactiver", " allume", " éteins",
-            " éteindre", " sourdine", " mute", " plein écran", " mode sombre", " mode clair"].contains(where: { l.contains($0) }) { return true }
+            " éteindre", " sourdine", " mute", " plein écran", " mode sombre", " mode clair", " unmute", " turn on", " turn off", " switch on", " switch off", " enable", " disable", " full screen", " fullscreen", " dark mode", " light mode", " toggle"].contains(where: { l.contains($0) }) { return true }
         return [" trouve", " calcule", " calculer", " convertis", " traduis", " cherche", " vérifie", " relève", " regarde si", " dis-moi", " dis moi", " dire ", " lis ", " lire ",
                 " résume", " combien", " quel", " quelle", " qui ", " quand ", " où ", " pourquoi", " comment ", " liste",
-                " explique", " compare", " identifie", " analyse", " est-ce que", " c'est quoi", " recherche"].contains { l.contains($0) }
+                " explique", " compare", " identifie", " analyse", " est-ce que", " c'est quoi", " recherche", " what", " which", " who ", " when ", " where", " why", " how ", " find", " search", " look up", " check", " tell me", " read ", " summar", " list", " explain", " calculate", " convert", " translate", " is there", " are there"].contains { l.contains($0) }
     }
     private var finalMessage: String?
     /// Conversation gardée entre deux demandes : historique, thread, résultats d'outils à rendre.
@@ -890,7 +899,7 @@ final class Agent {
                 let d = min((a["duration"] as? NSNumber)?.doubleValue ?? 1, 10)
                 let t0 = CFAbsoluteTimeGetCurrent()
                 let tl = currentTask.lowercased()
-                let literalWait = ["attends", "attendre", "attente", "seconde", "patiente"].contains { tl.contains($0) }
+                let literalWait = ["attends", "attendre", "attente", "seconde", "patiente", "second", "wait for", "wait "].contains { tl.contains($0) }
                 while CFAbsoluteTimeGetCurrent() - t0 < d {
                     let now = CFAbsoluteTimeGetCurrent()
                     // attente demandée par l'utilisateur (« attends 3 secondes ») : durée exacte
@@ -1005,17 +1014,17 @@ final class Agent {
 
     static func label(_ name: String, _ a: JSON) -> String {
         switch name {
-        case "type": return "tape « \(String((a["text"] as? String ?? "").prefix(28))) »"
-        case "key": return "touche \(a["text"] as? String ?? "")"
-        case "open": return "ouvre \(a["target"] as? String ?? "")"
-        case "read_ui": return "lit l'écran"
+        case "type": return "types “\(String((a["text"] as? String ?? "").prefix(28)))”"
+        case "key": return "key \(a["text"] as? String ?? "")"
+        case "open": return "opens \(a["target"] as? String ?? "")"
+        case "read_ui": return "reads the screen"
         case "menu": return "menu " + ((a["path"] as? [Any])?.compactMap { $0 as? String }.joined(separator: " › ") ?? "")
-        case "press": return "appuie sur « \(a["label"] as? String ?? "") »"
-        case "clipboard": return "presse-papiers"
-        case "remember": return "retient"
-        case "done": return "fini"
-        case "annotate": return "montre"
-        case "ask_user_confirmation": return "attend ta validation"
+        case "press": return "presses “\(a["label"] as? String ?? "")”"
+        case "clipboard": return "clipboard"
+        case "remember": return "remembers"
+        case "done": return "done"
+        case "annotate": return "shows"
+        case "ask_user_confirmation": return "waiting for your confirmation"
         default: return name.replacingOccurrences(of: "_", with: " ")
         }
     }

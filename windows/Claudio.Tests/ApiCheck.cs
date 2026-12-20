@@ -40,25 +40,29 @@ static class ApiCheck
                 Console.WriteLine($"{(good ? "✓" : "✗")} préchauffe {m}{(esc ? " (escaladé)" : "")} → {code}{(good ? "" : " " + txt[..Math.Min(400, txt.Length)])}");
             }
 
-        // vraie demande Éclair+ (Haiku), thread créé, sans image : on attend des lignes de commande Éclair
-        var task = new JsonArray(new JsonObject
+        // vraies demandes Éclair auto (Haiku 5.5, le mode qui répondait en français) : le message de done doit être
+        // dans la langue de la demande. Intro construite comme dans Agent.cs, sans capture d'écran.
+        foreach (var (req, want) in new[] { ("open Calculator and compute 12 times 7", "en"), ("ouvre la calculatrice et calcule 12 fois 7", "fr") })
         {
-            ["role"] = "user",
-            ["content"] = "Tâche : ouvre la calculatrice Windows et calcule 12 × 7. (Test hors ligne : pas de capture d'écran, agis à l'aveugle.)",
-        });
-        var body = Request.Body(task, 400, false, ThreadMode.Create, Mode.eclairPlus, false, 800, 500, Hotkeys, true);
-        var (c2, t2) = Post(body, true, Mode.eclairPlus.Sonnet());
-        if (c2 != 200) { Console.WriteLine($"✗ demande Éclair → {c2} {t2[..Math.Min(400, t2.Length)]}"); return false; }
-        var j = J.Parse(t2) as JsonObject;
-        var act = (j?["content"] as JsonArray)?.OfType<JsonObject>().FirstOrDefault(x => J.Str(x, "type") == "tool_use");
-        var raw = act?["input"]?["commands"]?.ToString() ?? act?["input"]?.ToJsonString() ?? "";
-        Console.WriteLine($"  stop_reason={J.Str(j!, "stop_reason")} thread={(j!["thread"] != null ? "oui" : "?")}");
-        Console.WriteLine("  act : " + raw.Replace("\n", " ⏎ "));
-        var lines = raw.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        int parsed = lines.Count(l => Eclair.Parse(l, "t") != null);
-        bool g2 = act != null && parsed > 0;
-        ok &= g2;
-        Console.WriteLine($"{(g2 ? "✓" : "✗")} demande Éclair : {parsed}/{lines.Length} lignes comprises par Eclair.Parse");
+            var intro = "App au premier plan : Explorateur de fichiers.\n(Test sans capture d'écran : enchaîne les commandes à l'aveugle et termine par done dans le même act.)\n"
+                        + "Demande : " + req + Lang.ReplyLine(req);
+            var task = new JsonArray(new JsonObject { ["role"] = "user", ["content"] = intro });
+            var body = Request.Body(task, 400, false, ThreadMode.Create, Mode.eclair, false, 800, 500, Hotkeys, true);
+            var (c2, t2) = Post(body, true, Mode.eclair.Sonnet());
+            if (c2 != 200) { Console.WriteLine($"✗ « {req} » → {c2} {t2[..Math.Min(400, t2.Length)]}"); ok = false; continue; }
+            var j = J.Parse(t2) as JsonObject;
+            var act = (j?["content"] as JsonArray)?.OfType<JsonObject>().FirstOrDefault(x => J.Str(x, "type") == "tool_use");
+            var raw = act?["input"]?["commands"]?.ToString() ?? "";
+            var lines = raw.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            var blocks = lines.Select(l => Eclair.Parse(l, "t")).ToList();
+            var done = blocks.FirstOrDefault(b => J.Str(b, "name") == "done");
+            var said = J.Str(J.Obj(done, "input"), "message") ?? "";
+            Console.WriteLine($"  « {req} » → act : {raw.Replace("\n", " ⏎ ")}");
+            bool parsedAll = blocks.All(b => b != null);
+            bool g2 = done != null && Lang.Detect(said) == want && parsedAll;
+            ok &= g2;
+            Console.WriteLine($"{(g2 ? "✓" : "✗")} done en {Lang.Name(want)} : « {said} »{(parsedAll ? "" : " (ligne illisible)")}");
+        }
 
         // nouvelle règle de la consigne : couper le son d'un onglet = « sound off »
         var t3 = new JsonArray(new JsonObject
@@ -75,6 +79,7 @@ static class ApiCheck
         bool g3 = c3 == 200 && blocks3.Any(b => J.Str(b, "name") == "tab_sound" && J.Bool(J.Obj(b, "input"), "mute", false));
         ok &= g3;
         Console.WriteLine($"  act : {raw3.Replace("\n", " ⏎ ")}");
+        if (act3 == null) Console.WriteLine($"  réponse : {c3} {string.Concat(r3.Take(600))}");
         Console.WriteLine($"{(g3 ? "✓" : "✗")} « coupe le son de cet onglet » → sound off (tab_sound mute=true){(c3 != 200 ? " — " + r3[..Math.Min(300, r3.Length)] : "")}");
         return ok;
     }

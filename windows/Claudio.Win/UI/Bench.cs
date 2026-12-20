@@ -44,7 +44,7 @@ sealed class Bench
         Update();
     }
 
-    void Update() => header.Text = $"Test de réaction Claudio — cible {Math.Min(Hits.Count + 1, Goal)}/{Goal}  ·  ratés {misses}";
+    void Update() => header.Text = $"Claudio reaction test — target {Math.Min(Hits.Count + 1, Goal)}/{Goal}  ·  misses {misses}";
 
     public void Open() { Window.Show(); Window.UpdateLayout(); Next(); }
 
@@ -79,8 +79,8 @@ sealed class Bench
         double med = s.Count == 0 ? 0 : s[s.Count / 2];
         double p90 = s.Count == 0 ? 0 : s[Math.Min(s.Count - 1, (int)(s.Count * 0.9))];
         double cpm = total > 0 ? hits.Count / total * 60 : 0;
-        var out_ = $"{label} : médiane {med:0} ms · p90 {p90:0} ms · {cpm:0} clics/min";
-        out_ += "\nRepères : Skydive Fastest ≈ 300 clics/min (≈ 200 ms/clic, chiffre OpenAI) · humain ≈ 270 ms (Human Benchmark)";
+        var out_ = $"{label}: median {med:0} ms · p90 {p90:0} ms · {cpm:0} clicks/min";
+        out_ += "\nReference: human ≈ 270 ms (Human Benchmark)";
         if (metrics != null) out_ += "\n" + metrics.Summary;
         var rec = new JsonObject
         {
@@ -96,7 +96,7 @@ sealed class Bench
     /// Mesure ce que coûtent capture + détection + clic (tout sauf le modèle).
     public void RunLocal(Action<string> done)
     {
-        OnDone = (hits, total) => done(Report("Plancher client (sans IA)", hits, total, null));
+        OnDone = (hits, total) => done(Report("Client floor (no AI)", hits, total, null));
         Open();
         var th = new Thread(() =>
         {

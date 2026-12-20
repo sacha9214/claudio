@@ -57,7 +57,7 @@ No key is written in the code. Claudio looks, in this order, for:
 2. The **`ANTHROPIC_API_KEY`** environment variable.
 3. The file **`%APPDATA%\Claudio\api_key`**, containing only the key.
 
-The ✦ menu › *Identifiants Claude API…* (Claude API credentials) opens that folder.
+The ✦ menu › *Claude API Credentials…* opens that folder.
 
 ## Usage
 
@@ -68,12 +68,13 @@ The ✦ menu › *Identifiants Claude API…* (Claude API credentials) opens tha
 | Take back control | Move the mouse or type: Claudio pauses and resumes when you let go. |
 
 The "glass" bar appears at the top of the screen: 240 × 36, and 480 wide when you type. It can sit on the left, centre or right.
-It shows "Travaille…" (working) with a stop button while working. The answer appears in a bubble below.
-Listening is continuous in French (fr-FR), and what you say while Claudio works is added to the current task.
+It shows "Working…" with a stop button while working. The answer appears in a bubble below.
+Listening is continuous, in the language chosen in ✦ menu › Voice Language (default: the Windows language), and what you say while Claudio works is added to the current task. Claudio answers in the language of your request.
 
 The ✦ menu has the same settings as on Mac:
 - bar position;
 - mode (Normal, Rapide, Éclair auto, Éclair+, Malin);
+- voice language;
 - cursor speed;
 - reading answers aloud;
 - new conversation;
@@ -89,7 +90,7 @@ Files live in `%APPDATA%\Claudio`: `settings.json`, `memory.md`, `api_key`, `Cla
 
 - It never types a password, a code (2FA, SMS, PIN) or a card number. It asks you to do it.
   On top of the instruction, the code refuses any typing while focus is in a password field (UIA `IsPassword`).
-- It asks for your confirmation (Valider / Annuler bubble) before sending, publishing, buying or deleting.
+- It asks for your confirmation (Confirm / Cancel bubble) before sending, publishing, buying or deleting.
   The code checks this too: without confirmation during the task, it refuses
   - the shortcuts Shift+Del, Ctrl+Enter, Alt+S and Ctrl+Shift+Del, plus Del and Ctrl+D in File Explorer;
   - buttons, menus and clicks whose label starts with a sensitive word (Send, Delete, Publish, Buy, Trash, Don't save… in French or English).
@@ -99,7 +100,7 @@ Files live in `%APPDATA%\Claudio`: `settings.json`, `memory.md`, `api_key`, `Cla
 ## Windows permissions and settings
 
 - **Microphone**: Settings › Privacy & security › Microphone. Allow desktop apps.
-- **Speech recognition**: Windows continuous dictation needs *online speech recognition* (Settings › Privacy & security › Speech). It also needs the **French (France)** language pack with speech recognition (Settings › Time & language › Language & region).
+- **Speech recognition**: Windows continuous dictation needs *online speech recognition* (Settings › Privacy & security › Speech). It also needs the language pack of the voice language you picked, with speech recognition (Settings › Time & language › Language & region).
   - Without these settings, the bubble says so and you can still type your request.
 - **Screen capture**:
   - Windows 11: Claudio requests a borderless capture.
@@ -190,7 +191,7 @@ None of the following has been run: only the build has. First tests on Windows s
    - the bar's "glass" effect and shadow, and its 240 → 480 animation;
    - the bar doesn't steal focus (`WS_EX_NOACTIVATE`), except when you type;
    - returning to the previous window after Enter or Esc;
-   - Valider / Annuler bubble for sensitive actions;
+   - Confirm / Cancel bubble for sensitive actions;
    - annotations (circle, arrow, text) on multiple displays.
 9. **Speed**: nothing has been measured on Windows. On Mac, an action takes about 0.5 to 0.7 s; compare with `--bench-local` (no-AI floor) and `--bench` (Claude).
 10. **Misc**:

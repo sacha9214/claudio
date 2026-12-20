@@ -19,6 +19,8 @@ sealed class Agent
     public volatile bool Stop;
     public volatile bool Busy;
     public Action<string> OnStatus = _ => { };
+    /// Statut « réfléchit » (l'orbe le reconnaît pour passer en mode réflexion).
+    public const string Thinking = "thinking…";
     public Func<string, Task<bool>> Confirm = _ => Task.FromResult(false);
     public Action<JsonObject> Annotate = _ => { };
     public Metrics Metrics { get; private set; } = new();
@@ -170,7 +172,7 @@ sealed class Agent
         var selection = await Task.Run(Uia.SelectedText);
         // image prise APRÈS la demande (sinon on peut montrer au modèle un écran périmé)
         cap.WaitSettled(Metrics.SubmitAt, max: 0.4);
-        if (Shot() is not { } shot0) return "Pas d'image de l'écran.";
+        if (Shot() is not { } shot0) return "No screen image.";
         var first = shot0.img;
         double seenAt = shot0.seen;
         var app = Apps.FrontName();
@@ -190,6 +192,7 @@ sealed class Agent
         if (selection != null)
             intro += $"Texte sélectionné par l'utilisateur : « {selection} »\nNote : s'il parle de « ça », « ce texte » ou de ce qu'il regarde, il parle peut-être de cette sélection (ou d'autre chose de visible).\n";
         intro += "Demande : " + task;
+        intro += Lang.ReplyLine(task);
         if (!follow) { var mem = Memory.Load(); if (mem.Length > 0) intro = $"Ta mémoire (faits retenus) :\n{mem}\n\n" + intro; }
         var firstContent = new List<JsonNode?>();
         if (follow) firstContent.AddRange(convo!.Value.carry);
@@ -200,8 +203,8 @@ sealed class Agent
 
         for (int turn = 0; turn < 80; turn++)
         {
-            if (Stop) return "Arrêté.";
-            OnStatus("réfléchit…");
+            if (Stop) return "Stopped.";
+            OnStatus(Thinking);
             Metrics.Turns++;
             var asm = new Assembler();
             batchInterrupted = false;
@@ -274,9 +277,9 @@ sealed class Agent
                     { Log.W($"thread perdu ({ec}) → rejeu"); attempt = ThreadMode.Create; }
                     else if (ec == "thread_unsupported_request" || (ec == "thread_not_found" && attempt.Kind == ThreadKind.Create))
                     { Log.W($"threads indisponibles ({ec}) → sans thread"); threadsSupported = false; attempt = ThreadMode.None; }
-                    else return $"Erreur API {code} : {txt[..Math.Min(300, txt.Length)]}";
+                    else return $"API error {code}: {txt[..Math.Min(300, txt.Length)]}";
                 }
-                if (ok == null) return "Erreur API : thread impossible.";
+                if (ok == null) return "API error: thread unavailable.";
                 using (ok)
                 {
                     using var stream = await ok.Content.ReadAsStreamAsync();
@@ -302,7 +305,7 @@ sealed class Agent
             Metrics.InputTokens += J.Int(asm.Usage, "input_tokens") ?? 0;
             Metrics.CacheRead += J.Int(asm.Usage, "cache_read_input_tokens") ?? 0;
             Metrics.OutputTokens += J.Int(asm.Usage, "output_tokens") ?? 0;
-            if (asm.StopReason == "refusal") return "Claude a refusé cette demande.";
+            if (asm.StopReason == "refusal") return "Claude declined this request.";
             history.Add(new JsonObject { ["role"] = "assistant", ["content"] = asm.CleanBlocks() });
             var acts = asm.Blocks.Where(b => J.Str(b, "type") == "tool_use").Select(b =>
             {
@@ -447,7 +450,7 @@ sealed class Agent
             }
             pending = new List<JsonNode> { User(res) };
         }
-        return "Limite d'étapes atteinte.";
+        return "Step limit reached.";
     }
 
     async Task<JsonObject> Execute(JsonObject b, double perceivedAt, bool skip)
@@ -722,18 +725,18 @@ sealed class Agent
 
     public static string Label(string name, JsonObject a) => name switch
     {
-        "type" => $"tape « {string.Concat((J.Str(a, "text") ?? "").Take(28))} »",
-        "key" => "touche " + (J.Str(a, "text") ?? ""),
-        "open" => "ouvre " + (J.Str(a, "target") ?? ""),
-        "read_ui" => "lit l'écran",
+        "type" => $"types “{string.Concat((J.Str(a, "text") ?? "").Take(28))}”",
+        "key" => "key " + (J.Str(a, "text") ?? ""),
+        "open" => "opens " + (J.Str(a, "target") ?? ""),
+        "read_ui" => "reads the screen",
         "menu" => "menu " + string.Join(" › ", J.Strings(a["path"])),
-        "press" => $"appuie sur « {J.Str(a, "label") ?? ""} »",
-        "clipboard" => "presse-papiers",
-        "remember" => "retient",
-        "done" => "fini",
-        "annotate" => "montre",
-        "ask_user_confirmation" => "attend ta validation",
-        "tab_sound" => J.Bool(a, "mute", true) ? "coupe le son" : "remet le son",
+        "press" => $"presses “{J.Str(a, "label") ?? ""}”",
+        "clipboard" => "clipboard",
+        "remember" => "remembers",
+        "done" => "done",
+        "annotate" => "shows",
+        "ask_user_confirmation" => "waiting for your confirmation",
+        "tab_sound" => J.Bool(a, "mute", true) ? "mutes the tab" : "unmutes the tab",
         _ => name.Replace("_", " "),
     };
 }

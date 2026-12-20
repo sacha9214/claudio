@@ -14,7 +14,7 @@ public static class Guards
     public static bool LiteralWait(string task)
     {
         var l = task.ToLowerInvariant();
-        return new[] { "attends", "attendre", "attente", "seconde", "patiente" }.Any(l.Contains);
+        return new[] { "attends", "attendre", "attente", "seconde", "patiente", "second", "wait for", "wait " }.Any(l.Contains);
     }
 
     /// Fin d'un wait adaptatif : au moins 150 ms d'attente, puis 250 ms sans nouvelle image.
@@ -28,13 +28,17 @@ public static class Guards
         var l = " " + t.ToLowerInvariant().Replace('’', '\'') + " ";
         if (l.Contains('?')) return true;
         // tâches répétées ou qui dépendent de ce qui apparaît
-        if (new[] { " recommence", " répète", " jusqu'à", " dès qu", " à chaque", " chaque fois", " tant que", " toutes les", " tous les" }.Any(l.Contains)) return true;
+        if (new[] { " recommence", " répète", " jusqu'à", " dès qu", " à chaque", " chaque fois", " tant que", " toutes les", " tous les",
+                    " repeat", " until", " every time", " each time", " whenever", " as long as", " all the ", " every " }.Any(l.Contains)) return true;
         // bascules (son, Wi-Fi, mode…) : l'état après le clic doit être vérifié sur l'image
         if (new[] { " coupe", " couper", " remets le son", " mets le son", " active", " activer", " désactive", " désactiver", " allume", " éteins",
-                    " éteindre", " sourdine", " mute", " plein écran", " mode sombre", " mode clair" }.Any(l.Contains)) return true;
+                    " éteindre", " sourdine", " mute", " plein écran", " mode sombre", " mode clair",
+                    " unmute", " turn on", " turn off", " switch on", " switch off", " enable", " disable", " full screen", " fullscreen", " dark mode", " light mode", " toggle" }.Any(l.Contains)) return true;
         return new[] { " trouve", " calcule", " calculer", " convertis", " traduis", " cherche", " vérifie", " relève", " regarde si", " dis-moi", " dis moi", " dire ", " lis ", " lire ",
                        " résume", " combien", " quel", " quelle", " qui ", " quand ", " où ", " pourquoi", " comment ", " liste",
-                       " explique", " compare", " identifie", " analyse", " est-ce que", " c'est quoi", " recherche" }.Any(l.Contains);
+                       " explique", " compare", " identifie", " analyse", " est-ce que", " c'est quoi", " recherche",
+                       " what", " which", " who ", " when ", " where", " why", " how ", " find", " search", " look up", " check", " tell me", " read ", " summar", " list",
+                       " explain", " calculate", " convert", " translate", " is there", " are there" }.Any(l.Contains);
     }
 
     /// Outils après lesquels un done immédiat reste permis (leur résultat est déjà vérifié).
@@ -51,8 +55,9 @@ public static class Guards
     public static bool ShowOnly(string t)
     {
         var l = t.ToLowerInvariant().Replace('’', '\'');
-        return new[] { "sans cliquer", "ne clique pas", "sans appuyer", "montre-moi", "montre moi", "indique-moi où", "où se trouve", "où est le", "où est la" }.Any(l.Contains)
-            && !new[] { "puis clique", "et clique", "puis appuie", "et appuie", "et ouvre", "puis ouvre" }.Any(l.Contains);
+        return new[] { "sans cliquer", "ne clique pas", "sans appuyer", "montre-moi", "montre moi", "indique-moi où", "où se trouve", "où est le", "où est la",
+                       "without clicking", "don't click", "do not click", "without pressing", "show me where", "where is", "where's", "point to" }.Any(l.Contains)
+            && !new[] { "puis clique", "et clique", "puis appuie", "et appuie", "et ouvre", "puis ouvre", "and click", "then click", "and press", "then press", "and open", "then open" }.Any(l.Contains);
     }
 
     public static readonly HashSet<string> Acting = new()

@@ -13,10 +13,10 @@ public static class ModeExt
 
     public static string Title(this Mode m) => m switch
     {
-        Mode.eclairPlus => "Éclair+ — Sonnet 5.5, commandes texte (le plus proche de Skydive)",
-        Mode.eclair => "Éclair auto — Haiku 5.5, passe sur Sonnet 5.5 si ça coince (recommandé)",
+        Mode.eclairPlus => "Éclair+ — Sonnet 5.5, text commands",
+        Mode.eclair => "Éclair auto — Haiku 5.5, switches to Sonnet 5.5 when stuck (recommended)",
         Mode.normal => "Normal — Haiku 5.5",
-        Mode.rapide => "Rapide — Haiku 5.5 sans réflexion",
+        Mode.rapide => "Rapide — Haiku 5.5 without thinking",
         _ => "Malin — Sonnet 5.5",
     };
 

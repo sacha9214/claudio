@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Threading;
@@ -10,7 +12,7 @@ using Windows.Media.Playback;
 
 namespace Claudio;
 
-/// Reconnaissance vocale continue en fr-FR (Windows.Media.SpeechRecognition), comme Skydive :
+/// Reconnaissance vocale continue (Windows.Media.SpeechRecognition) dans la langue du menu ✦ › Voice Language :
 /// le micro reste ouvert pendant que Claudio travaille, et chaque bout de phrase part dès une
 /// courte pause (`Silence`), plus longue après un mot « ouvert » (« ouvre », « va sur »…).
 /// Tous les rappels arrivent sur le fil de l'interface.
@@ -31,6 +33,19 @@ sealed class Voice
     public Action<string, double?> OnFinal = (_, _) => { };
     public Action OnSpeechBegan = () => { };
 
+    /// Langue de la reconnaissance : le choix du menu (settings.json « voiceLang »), sinon la langue de Windows
+    /// si la reconnaissance la prend en charge, sinon en-US.
+    public static string Language
+    {
+        get
+        {
+            List<string>? supported = null;
+            try { supported = SpeechRecognizer.SupportedTopicLanguages.Select(l => l.LanguageTag).ToList(); } catch { }
+            return Lang.DefaultVoiceLanguage(Settings.GetString("voiceLang"), CultureInfo.CurrentUICulture.Name, supported);
+        }
+        set => Settings.Set("voiceLang", value);
+    }
+
     public Voice(Dispatcher ui)
     {
         this.ui = ui;
@@ -41,12 +56,16 @@ sealed class Voice
     public async Task Start()
     {
         Stop();
-        var lang = SpeechRecognizer.SupportedTopicLanguages.FirstOrDefault(l => l.LanguageTag.StartsWith("fr", StringComparison.OrdinalIgnoreCase))
-            ?? throw new CError("reconnaissance vocale française absente : Paramètres › Heure et langue › Langue et région › Français › Options › Reconnaissance vocale");
+        var want = Language;
+        var langs = SpeechRecognizer.SupportedTopicLanguages;
+        var lang = langs.FirstOrDefault(l => l.LanguageTag.Equals(want, StringComparison.OrdinalIgnoreCase))
+            ?? langs.FirstOrDefault(l => l.LanguageTag.StartsWith(want.Split('-')[0] + "-", StringComparison.OrdinalIgnoreCase))
+            ?? throw new CError($"speech recognition unavailable for {want}: Settings › Time & language › Language & region › add the language with Speech recognition");
+        Log.I("dictée : " + lang.LanguageTag);
         var r = new SpeechRecognizer(lang);
         r.Constraints.Add(new SpeechRecognitionTopicConstraint(SpeechRecognitionScenario.Dictation, "dictee"));
         var c = await r.CompileConstraintsAsync();
-        if (c.Status != SpeechRecognitionResultStatus.Success) throw new CError("dictée indisponible : " + c.Status);
+        if (c.Status != SpeechRecognitionResultStatus.Success) throw new CError("dictation unavailable: " + c.Status);
         // le moteur clôt une phrase vite ; c'est notre minuterie (Silence / mots ouverts) qui décide d'envoyer
         try { r.Timeouts.EndSilenceTimeout = TimeSpan.FromSeconds(0.45); } catch { }
         try { r.ContinuousRecognitionSession.AutoStopSilenceTimeout = TimeSpan.FromHours(4); } catch { }
@@ -74,7 +93,7 @@ sealed class Voice
         catch (Exception ex) when ((uint)ex.HResult == 0x80045509)
         {
             Listening = false;
-            throw new CError("active « Reconnaissance vocale en ligne » dans Paramètres › Confidentialité et sécurité › Voix");
+            throw new CError("turn on “Online speech recognition” in Settings › Privacy & security › Speech");
         }
         catch { Listening = false; throw; }
     }
@@ -145,7 +164,7 @@ sealed class Voice
     }
 }
 
-/// Lecture des réponses à voix haute (voix française de Windows si installée).
+/// Lecture des réponses à voix haute, avec une voix de Windows dans la langue de la réponse (anglais par défaut).
 static class Speaker
 {
     static SpeechSynthesizer? synth;
@@ -157,7 +176,11 @@ static class Speaker
         {
             synth ??= new SpeechSynthesizer();
             player ??= new MediaPlayer();
-            var v = SpeechSynthesizer.AllVoices.FirstOrDefault(x => x.Language.StartsWith("fr", StringComparison.OrdinalIgnoreCase));
+            var tag = Lang.VoiceFor(text);
+            var voices = SpeechSynthesizer.AllVoices;
+            var v = voices.FirstOrDefault(x => x.Language.Equals(tag, StringComparison.OrdinalIgnoreCase))
+                ?? voices.FirstOrDefault(x => x.Language.StartsWith(tag.Split('-')[0] + "-", StringComparison.OrdinalIgnoreCase))
+                ?? voices.FirstOrDefault(x => x.Language.StartsWith("en-", StringComparison.OrdinalIgnoreCase));
             if (v != null) synth.Voice = v;
             var stream = await synth.SynthesizeTextToStreamAsync(text);
             player.Source = MediaSource.CreateFromStream(stream, stream.ContentType);

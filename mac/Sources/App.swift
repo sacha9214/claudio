@@ -2,6 +2,7 @@ import AppKit
 import AVFoundation
 import Carbon.HIToolbox
 import ServiceManagement
+import NaturalLanguage
 
 @main
 struct Main {
@@ -97,9 +98,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Bug corrigé : on testait « a-t-on déjà reçu une image ? » juste après le démarrage. macOS n'envoie
             // une image que quand l'écran change : sur un écran immobile, ça affichait à tort « autorise… ».
             var msg: String? = nil
-            if !trusted { msg = "Autorise Claudio dans Réglages › Confidentialité › Accessibilité, puis relance-le." }
-            else if !screenOK && !captureOK { msg = "Autorise Claudio dans « Enregistrement de l'écran », puis relance-le." }
-            else if !Auth.available { msg = "Ajoute tes identifiants Claude API (voir le menu ✦ › Identifiants)." }
+            if !trusted { msg = "Allow Claudio in System Settings › Privacy & Security › Accessibility, then relaunch it." }
+            else if !screenOK && !captureOK { msg = "Allow Claudio in “Screen & System Audio Recording”, then relaunch it." }
+            else if !Auth.available { msg = "Add your Claude API credentials (see the ✦ menu › Claude API Credentials)." }
             if let msg { await MainActor.run { self.bubble.show(msg, near: self.orbPanel, hideAfter: 8) } }
             if Auth.available { agent.prewarm() }
             let args = CommandLine.arguments
@@ -172,14 +173,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.title = "✦"
         let m = NSMenu()
-        m.addItem(item("Parler à Claudio  (⌥Espace)", #selector(menuTalk)))
-        m.addItem(item("Arrêter  (⌘⇧. ou Échap ×2)", #selector(menuStop)))
+        m.addItem(item("Talk to Claudio  (⌥Space)", #selector(menuTalk)))
+        m.addItem(item("Stop  (⌘⇧. or Esc ×2)", #selector(menuStop)))
         let pos = NSMenu()
-        for (t, v) in [("À gauche", "left"), ("Au centre", "center"), ("À droite", "right")] {
+        for (t, v) in [("Left", "left"), ("Center", "center"), ("Right", "right")] {
             let it = item(t, #selector(pickAnchor(_:))); it.representedObject = v
             it.state = v == input.anchor ? .on : .off; pos.addItem(it)
         }
-        let pi = NSMenuItem(title: "Position de la barre", action: nil, keyEquivalent: ""); pi.submenu = pos; m.addItem(pi)
+        let pi = NSMenuItem(title: "Bar Position", action: nil, keyEquivalent: ""); pi.submenu = pos; m.addItem(pi)
         m.addItem(.separator())
         let modes = NSMenu()
         for md in Mode.allCases {
@@ -188,24 +189,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let mi = NSMenuItem(title: "Mode", action: nil, keyEquivalent: ""); mi.submenu = modes; m.addItem(mi)
         let cur = NSMenu()
-        for (t, v) in [("Instantané (le plus rapide)", 0.0), ("Rapide", 0.08), ("Facile à suivre", 0.3)] {
+        for (t, v) in [("Instant (fastest)", 0.0), ("Fast", 0.08), ("Easy to follow", 0.3)] {
             let it = item(t, #selector(pickGlide(_:))); it.representedObject = v
             it.state = v == Control.glide ? .on : .off; cur.addItem(it)
         }
-        let ci = NSMenuItem(title: "Vitesse du curseur", action: nil, keyEquivalent: ""); ci.submenu = cur; m.addItem(ci)
-        let sp = item("Lire les réponses à voix haute", #selector(toggleSpeak(_:))); sp.state = speak ? .on : .off; m.addItem(sp)
-        m.addItem(item("Nouvelle conversation", #selector(newConvo)))
-        m.addItem(item("Voir la mémoire…", #selector(openMemory)))
-        m.addItem(item("Effacer la mémoire", #selector(clearMemory)))
-        let li = item("Lancer au démarrage du Mac", #selector(toggleLogin(_:)))
+        let ci = NSMenuItem(title: "Cursor Speed", action: nil, keyEquivalent: ""); ci.submenu = cur; m.addItem(ci)
+        let vl = NSMenu()
+        for (t, v) in Voice.languages {
+            let it = item(t, #selector(pickVoiceLang(_:))); it.representedObject = v
+            it.state = v == Voice.language ? .on : .off; vl.addItem(it)
+        }
+        let vi = NSMenuItem(title: "Voice Language", action: nil, keyEquivalent: ""); vi.submenu = vl; m.addItem(vi)
+        let sp = item("Read Answers Aloud", #selector(toggleSpeak(_:))); sp.state = speak ? .on : .off; m.addItem(sp)
+        m.addItem(item("New Conversation", #selector(newConvo)))
+        m.addItem(item("Show Memory…", #selector(openMemory)))
+        m.addItem(item("Clear Memory", #selector(clearMemory)))
+        let li = item("Launch at Login", #selector(toggleLogin(_:)))
         li.state = SMAppService.mainApp.status == .enabled ? .on : .off; m.addItem(li)
         m.addItem(.separator())
-        m.addItem(item("Benchmark de réaction (Claude)", #selector(benchClaude)))
-        m.addItem(item("Benchmark plancher (sans IA)", #selector(benchLocal)))
-        m.addItem(item("Ouvrir le journal", #selector(openLog)))
-        m.addItem(item("Identifiants Claude API…", #selector(openCreds)))
+        m.addItem(item("Reaction Benchmark (Claude)", #selector(benchClaude)))
+        m.addItem(item("Floor Benchmark (no AI)", #selector(benchLocal)))
+        m.addItem(item("Open Log", #selector(openLog)))
+        m.addItem(item("Claude API Credentials…", #selector(openCreds)))
         m.addItem(.separator())
-        m.addItem(item("Quitter Claudio", #selector(NSApplication.terminate(_:))))
+        m.addItem(item("Quit Claudio", #selector(NSApplication.terminate(_:))))
         statusItem.menu = m
     }
 
@@ -218,9 +225,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.async {
                 guard let self else { return }
                 // comme Skydive : pas de commentaire action par action, juste l'orbe qui travaille
-                self.orb.set(s == "réfléchit…" ? .thinking : .acting)
+                self.orb.set(s == "thinking…" ? .thinking : .acting)
                 if !self.input.busy { self.input.busy = true; HotKey.stopShortcut(true) }
-                if !self.agent.paused { self.input.setStatus("Travaille…") }
+                if !self.agent.paused { self.input.setStatus("Working…") }
                 self.bubble.hide()
             }
         }
@@ -230,9 +237,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if on {
                     Log.i("pause : l'utilisateur utilise la souris ou le clavier")
                     self.orb.set(.listening)
-                    self.input.setStatus("En pause")
-                    self.bubble.show("En pause — je reprends dès que tu lâches la souris (Échap ×2 pour arrêter).", near: self.orbPanel)
-                } else { self.bubble.hide(); self.orb.set(.acting); self.input.setStatus("Travaille…") }
+                    self.input.setStatus("Paused")
+                    self.bubble.show("Paused — I’ll resume as soon as you let go of the mouse (Esc ×2 to stop).", near: self.orbPanel)
+                } else { self.bubble.hide(); self.orb.set(.acting); self.input.setStatus("Working…") }
             }
         }
         agent.confirm = { [weak self] summary in
@@ -281,7 +288,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     static func isCorrection(_ t: String) -> Bool {
         let l = t.lowercased().trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
-        return ["non", "attends", "attend", "stop", "arrête", "pas ça", "plutôt", "en fait", "annule"].contains { l.hasPrefix($0) }
+        return ["non", "attends", "attend", "stop", "arrête", "pas ça", "plutôt", "en fait", "annule", "no ", "no,", "wait", "actually", "instead", "cancel", "not that"].contains { l.hasPrefix($0) }
     }
     static func norm(_ t: String) -> String {
         t.lowercased().replacingOccurrences(of: "’", with: "'")
@@ -291,11 +298,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static func isBye(_ t: String) -> Bool {
         let l = norm(t)
         return ["ciao", "allez ciao", "au revoir", "à plus", "a plus", "bye", "salut", "c'est tout", "merci c'est tout",
-                "merci c'est bon", "c'est bon merci", "bonne nuit", "tchao"].contains(l)
+                "merci c'est bon", "c'est bon merci", "bonne nuit", "tchao", "goodbye", "bye bye", "see you", "see ya", "that's all", "thanks that's all", "good night", "later"].contains(l)
     }
     static func isStop(_ t: String) -> Bool {
         let l = norm(t)
-        return ["stop", "arrête", "arrête-toi", "arrête tout", "stoppe", "annule", "annule tout"].contains(l)
+        return ["stop", "arrête", "arrête-toi", "arrête tout", "stoppe", "annule", "annule tout", "stop it", "stop everything", "cancel", "cancel that"].contains(l)
     }
 
     func startSession() {
@@ -310,9 +317,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard session, !voice.listening, !simulatedVoice else { return }
         Voice.authorize { [weak self] ok in
             guard let self, self.session, !self.voice.listening else { return }
-            if !ok { self.bubble.show("Micro ou dictée refusés : écris ta demande.", near: self.orbPanel, hideAfter: 4); return }
+            if !ok { self.bubble.show("Microphone or dictation not allowed: type your request.", near: self.orbPanel, hideAfter: 4); return }
             do { try self.voice.start(); if !self.agent.busy { self.orb.set(.listening) } }
-            catch { self.bubble.show("Micro indisponible : \(error)", near: self.orbPanel, hideAfter: 4) }
+            catch { self.bubble.show("Microphone unavailable: \(error)", near: self.orbPanel, hideAfter: 4) }
         }
     }
 
@@ -327,7 +334,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func submit(_ text: String, speechStart: Double?) {
         input.hide()
         if Self.isStop(text) { if agent.busy { stopAgent() }; return }
-        if Self.isBye(text) { if agent.busy { stopAgent() }; endSession(); bubble.show("À plus !", near: orbPanel, hideAfter: 2); return }
+        if Self.isBye(text) { if agent.busy { stopAgent() }; endSession(); bubble.show("Bye!", near: orbPanel, hideAfter: 2); return }
         if agent.busy, !agent.stop {
             // comme Skydive : la suite de ce que tu dis s'ajoute à la tâche en cours, sans repartir de zéro
             Log.i("dit pendant le travail : \(text)")
@@ -355,7 +362,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 HotKey.stopShortcut(false)
                 self.orb.set(self.session ? .listening : .idle)
                 self.bubble.show(msg, near: self.orbPanel, hideAfter: max(4, Double(msg.count) / 18))
-                if self.speak { self.synth.speak(AVSpeechUtterance(string: msg)) }
+                if self.speak {
+                    let u = AVSpeechUtterance(string: msg)
+                    // voix dans la langue de la réponse (anglais par défaut)
+                    let lang = NLLanguageRecognizer.dominantLanguage(for: msg)?.rawValue ?? "en"
+                    u.voice = AVSpeechSynthesisVoice(language: lang == "en" ? "en-US" : lang) ?? AVSpeechSynthesisVoice(language: "en-US")
+                    self.synth.speak(u)
+                }
                 if self.session { self.listen() }   // ne relance l'écoute que si elle s'était arrêtée
             }
         }
@@ -364,7 +377,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func stopAgent() {
         Log.i("arrêt demandé (Échap ou menu)")
         agent.stop = true
-        bubble.show("Arrêt…", near: orbPanel, hideAfter: 1.5)
+        bubble.show("Stopping…", near: orbPanel, hideAfter: 1.5)
     }
 
     // MARK: surveillance clavier/souris (Échap ×2, reprise de la main)
@@ -418,6 +431,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         s.menu?.items.forEach { $0.state = $0 == s ? .on : .off }
         Task { Capture.shared.maxEdge = md.maxEdge; try? await Capture.shared.start(); if Auth.available { agent.prewarm() } }
     }
+    @objc func pickVoiceLang(_ s: NSMenuItem) {
+        guard let v = s.representedObject as? String else { return }
+        Voice.language = v
+        s.menu?.items.forEach { $0.state = ($0.representedObject as? String) == v ? .on : .off }
+        Log.i("langue de la voix : \(v)")
+        if voice.listening { voice.stop(); listen() }
+    }
     @objc func pickGlide(_ s: NSMenuItem) {
         Control.glide = s.representedObject as? Double ?? 0; UserDefaults.standard.set(Control.glide, forKey: "glide")
         s.menu?.items.forEach { $0.state = $0 == s ? .on : .off }
@@ -429,9 +449,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSWorkspace.shared.open(Memory.url)
     }
     @objc func clearMemory() {
-        let a = NSAlert(); a.messageText = "Effacer la mémoire de Claudio ?"
-        a.informativeText = "Tous les faits retenus seront supprimés."
-        a.addButton(withTitle: "Effacer"); a.addButton(withTitle: "Annuler")
+        let a = NSAlert(); a.messageText = "Clear Claudio’s memory?"
+        a.informativeText = "Everything Claudio remembered will be deleted."
+        a.addButton(withTitle: "Clear"); a.addButton(withTitle: "Cancel")
         if a.runModal() == .alertFirstButtonReturn { Memory.clear(); agent.forget() }
     }
     @objc func toggleLogin(_ s: NSMenuItem) {
@@ -446,7 +466,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let dir = Auth.keyFile.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         NSWorkspace.shared.open(dir)
-        bubble.show("Option 1 : « ant auth login » dans le Terminal.\nOption 2 : crée le fichier api_key dans ce dossier avec ta clé.",
+        bubble.show("Option 1: run “ant auth login” in Terminal.\nOption 2: create a file named api_key in this folder containing your key.",
                     near: orbPanel, hideAfter: 10)
     }
 
@@ -456,7 +476,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func benchClaude() {
-        guard Auth.available else { bubble.show("Il faut d'abord des identifiants Claude API.", near: orbPanel, hideAfter: 4); return }
+        guard Auth.available else { bubble.show("You need Claude API credentials first.", near: orbPanel, hideAfter: 4); return }
         let b = Bench(goal: 10); bench = b
         b.view.onDone = { [weak self] hits, total in
             guard let self else { return }

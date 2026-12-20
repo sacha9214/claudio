@@ -116,8 +116,8 @@ final class OrbView: NSView {
 final class Bubble {
     let panel = FloatPanel(NSRect(x: 0, y: 0, width: 380, height: 60))
     private let label = NSTextField(wrappingLabelWithString: "")
-    private let ok = NSButton(title: "Valider", target: nil, action: nil)
-    private let no = NSButton(title: "Annuler", target: nil, action: nil)
+    private let ok = NSButton(title: "Confirm", target: nil, action: nil)
+    private let no = NSButton(title: "Cancel", target: nil, action: nil)
     private var hideWork: DispatchWorkItem?
     private var answer: ((Bool) -> Void)?
 
@@ -181,7 +181,7 @@ final class Bubble {
             DispatchQueue.main.async {
                 var done = false
                 self.answer = { v in if !done { done = true; c.resume(returning: v) } }
-                self.show("⚠️ \(summary)\nJe continue ?", near: orb, buttons: true)
+                self.show("⚠️ \(summary)\nContinue?", near: orb, buttons: true)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 60) {
                     if !done { done = true; self.answer = nil; self.layoutButtons(false); self.hide(); c.resume(returning: false) }
                 }
@@ -286,7 +286,7 @@ final class InputBar: NSObject, NSTextFieldDelegate {
         stopB.isHidden = !busy
         view.expanded = expanded
         field.isEditable = expanded; field.isSelectable = expanded
-        let ph = expanded ? "Demande à Claudio…" : (status ?? "Contrôler l'ordinateur")
+        let ph = expanded ? "Ask Claudio…" : (status ?? "Control the computer")
         let color = (!expanded && status != nil) ? NSColor(white: 1, alpha: 0.92) : NSColor(white: 1, alpha: 0.5)
         field.placeholderAttributedString = NSAttributedString(string: ph, attributes: [
             .foregroundColor: color, .font: NSFont.systemFont(ofSize: 15, weight: .semibold)])

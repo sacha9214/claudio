@@ -5,7 +5,20 @@ import Speech
 /// le micro reste ouvert pendant que Claudio travaille, et chaque bout de phrase part dès une
 /// courte pause (`silence`), sans attendre que tu aies fini de tout dire.
 final class Voice {
-    private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "fr-FR"))
+    private var recognizer: SFSpeechRecognizer?
+
+    /// Langues proposées dans le menu ✦ › Voice Language.
+    static let languages: [(String, String)] = [("English (US)", "en-US"), ("English (UK)", "en-GB"), ("Français", "fr-FR"),
+        ("Español", "es-ES"), ("Deutsch", "de-DE"), ("Italiano", "it-IT"), ("Português", "pt-BR"), ("Nederlands", "nl-NL")]
+    /// Langue de la reconnaissance : le choix du menu, sinon la langue du Mac si elle est reconnue, sinon l'anglais.
+    static var language: String {
+        get {
+            if let l = UserDefaults.standard.string(forKey: "voiceLang") { return l }
+            let ok = Set(SFSpeechRecognizer.supportedLocales().map { $0.identifier.replacingOccurrences(of: "_", with: "-") })
+            return Locale.preferredLanguages.first { ok.contains($0) } ?? "en-US"
+        }
+        set { UserDefaults.standard.set(newValue, forKey: "voiceLang") }
+    }
     private let engine = AVAudioEngine()
     private let reqLock = NSLock()
     private var request: SFSpeechAudioBufferRecognitionRequest?
@@ -32,7 +45,10 @@ final class Voice {
 
     func start() throws {
         stop()
-        guard let recognizer, recognizer.isAvailable else { throw CError.msg("reconnaissance vocale indisponible") }
+        if recognizer?.locale.identifier.replacingOccurrences(of: "_", with: "-") != Voice.language {
+            recognizer = SFSpeechRecognizer(locale: Locale(identifier: Voice.language))
+        }
+        guard let recognizer, recognizer.isAvailable else { throw CError.msg("speech recognition unavailable for \(Voice.language)") }
         let input = engine.inputNode
         let fmt = input.outputFormat(forBus: 0)
         input.removeTap(onBus: 0)
@@ -100,7 +116,8 @@ final class Voice {
         "écris", "écrire", "cherche", "chercher", "mets", "mettre", "lance", "lancer", "fais", "faire", "appuie", "sélectionne", "ferme",
         "fermer", "envoie", "envoyer", "mon", "ma", "mes", "ton", "ta", "tes", "son", "sa", "ses", "ce", "cette", "ces", "qui", "que",
         "quoi", "je", "tu", "il", "elle", "on", "veux", "voudrais", "peux", "dis", "montre", "regarde", "joue", "mais", "alors", "euh",
-        "genre", "après", "ensuite", "d", "j", "qu", "the", "a", "to", "open", "go", "type", "click"]
+        "genre", "après", "ensuite", "d", "j", "qu", "the", "a", "an", "to", "open", "go", "type", "click", "and", "then", "of", "in", "on",
+        "for", "with", "my", "your", "this", "that", "search", "find", "show", "put", "write", "send", "play", "um", "uh", "so", "but", "i", "want"]
     static func pause(after t: String, base: TimeInterval) -> TimeInterval {
         let words = t.lowercased().split { !$0.isLetter && $0 != "'" && $0 != "’" }.map(String.init)
         guard let last = words.last else { return base }

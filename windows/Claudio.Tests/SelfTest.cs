@@ -136,6 +136,9 @@ static class SelfTest
         // 7. Portage du 20/12 (gardes, wait, Éclair, press, hors écran, son d'onglet)
         GuardTests.Run(Check);
 
+        // 8. Interface en anglais, réponses dans la langue de la demande
+        LangTests.Run(Check);
+
         if (args.Contains("--print-prompt")) Console.WriteLine(Prompts.System);
         if (args.Contains("--api-check")) ok &= ApiCheck.Run();
         Console.WriteLine(ok ? "\nTout est OK." : "\nDes tests échouent.");

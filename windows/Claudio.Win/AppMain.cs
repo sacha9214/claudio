@@ -86,7 +86,7 @@ sealed class Controller
         Task.Run(async () =>
         {
             bool auth = Auth.Available;
-            if (!auth) await ui.InvokeAsync(() => bubble.Show("Ajoute tes identifiants Claude API (icône ✦ de la zone de notification › Identifiants).", Anchor, 8));
+            if (!auth) await ui.InvokeAsync(() => bubble.Show("Add your Claude API credentials (✦ tray icon › Claude API Credentials).", Anchor, 8));
             else agent.Prewarm();
             await TestHooks();
         });
@@ -177,10 +177,10 @@ sealed class Controller
     void BuildTray()
     {
         var m = new Forms.ContextMenuStrip();
-        m.Items.Add(Item($"Parler à Claudio  ({hotkeys.TalkLabel})", StartSession));
-        m.Items.Add(Item("Arrêter  (Ctrl+Maj+. ou Échap ×2)", () => { StopAgent(); EndSession(); }));
-        var pos = new Forms.ToolStripMenuItem("Position de la barre");
-        foreach (var (t, v) in new[] { ("À gauche", "left"), ("Au centre", "center"), ("À droite", "right") })
+        m.Items.Add(Item($"Talk to Claudio  ({hotkeys.TalkLabel})", StartSession));
+        m.Items.Add(Item("Stop  (Ctrl+Shift+. or Esc ×2)", () => { StopAgent(); EndSession(); }));
+        var pos = new Forms.ToolStripMenuItem("Bar Position");
+        foreach (var (t, v) in new[] { ("Left", "left"), ("Center", "center"), ("Right", "right") })
         {
             var it = new Forms.ToolStripMenuItem(t) { Checked = input.Anchor == v, Tag = v };
             it.Click += (_, _) => { input.Anchor = v; foreach (Forms.ToolStripMenuItem x in pos.DropDownItems) x.Checked = (string)x.Tag! == v; };
@@ -202,8 +202,8 @@ sealed class Controller
             modes.DropDownItems.Add(it);
         }
         m.Items.Add(modes);
-        var cur = new Forms.ToolStripMenuItem("Vitesse du curseur");
-        foreach (var (t, v) in new[] { ("Instantané (le plus rapide)", 0.0), ("Rapide", 0.08), ("Facile à suivre", 0.3) })
+        var cur = new Forms.ToolStripMenuItem("Cursor Speed");
+        foreach (var (t, v) in new[] { ("Instant (fastest)", 0.0), ("Fast", 0.08), ("Easy to follow", 0.3) })
         {
             var it = new Forms.ToolStripMenuItem(t) { Checked = v == Control.Glide, Tag = v };
             it.Click += (_, _) =>
@@ -214,21 +214,35 @@ sealed class Controller
             cur.DropDownItems.Add(it);
         }
         m.Items.Add(cur);
-        var sp = new Forms.ToolStripMenuItem("Lire les réponses à voix haute") { Checked = speak };
+        var vl = new Forms.ToolStripMenuItem("Voice Language");
+        foreach (var (t, tag) in Lang.VoiceLanguages)
+        {
+            var it = new Forms.ToolStripMenuItem(t) { Checked = tag.Equals(Voice.Language, StringComparison.OrdinalIgnoreCase), Tag = tag };
+            it.Click += (_, _) =>
+            {
+                Voice.Language = tag;
+                foreach (Forms.ToolStripMenuItem x in vl.DropDownItems) x.Checked = (string)x.Tag! == tag;
+                Log.I("langue de la voix : " + tag);
+                if (voice.Listening) { voice.Stop(); Listen(); }
+            };
+            vl.DropDownItems.Add(it);
+        }
+        m.Items.Add(vl);
+        var sp = new Forms.ToolStripMenuItem("Read Answers Aloud") { Checked = speak };
         sp.Click += (_, _) => { speak = !speak; sp.Checked = speak; Settings.Set("speak", speak); };
         m.Items.Add(sp);
-        m.Items.Add(Item("Nouvelle conversation", agent.Forget));
-        m.Items.Add(Item("Voir la mémoire…", () =>
+        m.Items.Add(Item("New Conversation", agent.Forget));
+        m.Items.Add(Item("Show Memory…", () =>
         {
             if (!System.IO.File.Exists(Memory.File)) System.IO.File.WriteAllText(Memory.File, "");
             Shell(Memory.File);
         }));
-        m.Items.Add(Item("Effacer la mémoire", () =>
+        m.Items.Add(Item("Clear Memory", () =>
         {
-            if (MessageBox.Show("Tous les faits retenus seront supprimés.", "Effacer la mémoire de Claudio ?", MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK)
+            if (MessageBox.Show("Everything Claudio remembered will be deleted.", "Clear Claudio’s memory?", MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK)
             { Memory.Clear(); agent.Forget(); }
         }));
-        var li = new Forms.ToolStripMenuItem("Lancer au démarrage de Windows") { Checked = Apps.LaunchAtLogin };
+        var li = new Forms.ToolStripMenuItem("Launch at Startup") { Checked = Apps.LaunchAtLogin };
         li.Click += (_, _) =>
         {
             try { Apps.LaunchAtLogin = !Apps.LaunchAtLogin; } catch (Exception e) { Log.I("démarrage auto : " + e.Message); }
@@ -236,16 +250,16 @@ sealed class Controller
         };
         m.Items.Add(li);
         m.Items.Add(new Forms.ToolStripSeparator());
-        m.Items.Add(Item("Benchmark de réaction (Claude)", BenchClaude));
-        m.Items.Add(Item("Benchmark plancher (sans IA)", BenchLocal));
-        m.Items.Add(Item("Ouvrir le journal", () => Shell(Log.File)));
-        m.Items.Add(Item("Identifiants Claude API…", () =>
+        m.Items.Add(Item("Reaction Benchmark (Claude)", BenchClaude));
+        m.Items.Add(Item("Floor Benchmark (no AI)", BenchLocal));
+        m.Items.Add(Item("Open Log", () => Shell(Log.File)));
+        m.Items.Add(Item("Claude API Credentials…", () =>
         {
             Shell(Paths.Data);
-            bubble.Show("Option 1 : « ant auth login » dans un terminal.\nOption 2 : crée le fichier api_key dans ce dossier avec ta clé (ou la variable d'environnement ANTHROPIC_API_KEY).", Anchor, 10);
+            bubble.Show("Option 1: run “ant auth login” in a terminal.\nOption 2: create a file named api_key in this folder containing your key (or set the ANTHROPIC_API_KEY environment variable).", Anchor, 10);
         }));
         m.Items.Add(new Forms.ToolStripSeparator());
-        m.Items.Add(Item("Quitter Claudio", Quit));
+        m.Items.Add(Item("Quit Claudio", Quit));
         tray = new Forms.NotifyIcon { Icon = MakeIcon(), Text = "Claudio", ContextMenuStrip = m, Visible = true };
         tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) Hotkey(); };
     }
@@ -272,9 +286,9 @@ sealed class Controller
         agent.OnStatus = s => ui.BeginInvoke(() =>
         {
             // comme Skydive : pas de commentaire action par action, juste l'orbe qui travaille
-            Orb.Set(s == "réfléchit…" ? OrbState.Thinking : OrbState.Acting);
+            Orb.Set(s == Agent.Thinking ? OrbState.Thinking : OrbState.Acting);
             if (!input.Busy) { input.Busy = true; hotkeys.StopShortcut(true); hooks.WantMouse = true; }
-            if (!agent.Paused) input.SetStatus("Travaille…");
+            if (!agent.Paused) input.SetStatus("Working…");
             bubble.Hide();
         });
         agent.OnPause = on => ui.BeginInvoke(() =>
@@ -283,10 +297,10 @@ sealed class Controller
             {
                 Log.I("pause : l'utilisateur utilise la souris ou le clavier");
                 Orb.Set(OrbState.Listening);
-                input.SetStatus("En pause");
-                bubble.Show("En pause — je reprends dès que tu lâches la souris (Échap ×2 pour arrêter).", Anchor);
+                input.SetStatus("Paused");
+                bubble.Show("Paused — I’ll resume as soon as you let go of the mouse (Esc ×2 to stop).", Anchor);
             }
-            else { bubble.Hide(); Orb.Set(OrbState.Acting); input.SetStatus("Travaille…"); }
+            else { bubble.Hide(); Orb.Set(OrbState.Acting); input.SetStatus("Working…"); }
         });
         agent.Confirm = summary => bubble.Ask(summary, Anchor);
         agent.Annotate = a => ui.BeginInvoke(() =>
@@ -347,7 +361,9 @@ sealed class Controller
         catch (Exception e)
         {
             Log.W("micro : " + e.Message);
-            bubble.Show("Micro ou dictée indisponibles (" + e.Message + ") : écris ta demande.", Anchor, 6);
+            bubble.Show(e is UnauthorizedAccessException || (uint)e.HResult == 0x80070005
+                ? "Microphone or dictation not allowed: type your request (Settings › Privacy & security › Microphone)."
+                : "Microphone unavailable (" + e.Message + "): type your request.", Anchor, 6);
         }
     }
 
@@ -364,7 +380,7 @@ sealed class Controller
     {
         input.Hide();
         if (Intent.IsStop(text)) { if (agent.Busy) StopAgent(); return; }
-        if (Intent.IsBye(text)) { if (agent.Busy) StopAgent(); EndSession(); bubble.Show("À plus !", Anchor, 2); return; }
+        if (Intent.IsBye(text)) { if (agent.Busy) StopAgent(); EndSession(); bubble.Show("Bye!", Anchor, 2); return; }
         if (agent.Busy && !agent.Stop)
         {
             // comme Skydive : la suite de ce que tu dis s'ajoute à la tâche en cours, sans repartir de zéro
@@ -393,7 +409,7 @@ sealed class Controller
                 hooks.WantMouse = false;
                 Orb.Set(session ? OrbState.Listening : OrbState.Idle);
                 bubble.Show(msg, Anchor, Math.Max(4, msg.Length / 18.0));
-                if (speak) Speaker.Speak(msg);
+                if (speak) Speaker.Speak(msg);   // voix de la langue de la réponse (anglais par défaut)
                 if (session) Listen();   // ne relance l'écoute que si elle s'était arrêtée
             });
         });
@@ -403,7 +419,7 @@ sealed class Controller
     {
         Log.I("arrêt demandé (Échap, raccourci ou menu)");
         agent.Stop = true;
-        bubble.Show("Arrêt…", Anchor, 1.5);
+        bubble.Show("Stopping…", Anchor, 1.5);
     }
 
     // MARK: surveillance clavier/souris (Échap ×2, reprise de la main)
@@ -458,7 +474,7 @@ sealed class Controller
 
     void BenchClaude()
     {
-        if (!Auth.Available) { bubble.Show("Il faut d'abord des identifiants Claude API.", Anchor, 4); return; }
+        if (!Auth.Available) { bubble.Show("You need Claude API credentials first.", Anchor, 4); return; }
         var b = new Bench(10); bench = b;
         b.OnDone = (hits, total) =>
         {

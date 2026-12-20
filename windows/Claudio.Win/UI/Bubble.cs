@@ -27,8 +27,8 @@ sealed class Bubble
             Foreground = Brushes.White, FontSize = 13.5, TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.WordEllipsis,
             MaxHeight = 8 * 19, Margin = new Thickness(18, 12, 18, 12),
         };
-        var ok = new Button { Content = "Valider", Width = 88, Height = 28, Margin = new Thickness(8, 0, 0, 0), IsDefault = true };
-        var no = new Button { Content = "Annuler", Width = 88, Height = 28 };
+        var ok = new Button { Content = "Confirm", Width = 88, Height = 28, Margin = new Thickness(8, 0, 0, 0), IsDefault = true };
+        var no = new Button { Content = "Cancel", Width = 88, Height = 28 };
         ok.Click += (_, _) => Answer(true);
         no.Click += (_, _) => Answer(false);
         buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 14, 10), Visibility = Visibility.Collapsed };
@@ -81,7 +81,7 @@ sealed class Bubble
         Win.Dispatcher.BeginInvoke(() =>
         {
             answer = v => tcs.TrySetResult(v);
-            Show($"⚠️ {summary}\nJe continue ?", bar, withButtons: true);
+            Show($"⚠️ {summary}\nContinue?", bar, withButtons: true);
             var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
             t.Tick += (_, _) =>
             {

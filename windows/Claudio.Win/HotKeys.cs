@@ -10,7 +10,7 @@ sealed class HotKeys
     const int TalkId = 1, StopId = 2;
     HwndSource? src;
     public Action OnTalk = () => { }, OnStop = () => { };
-    public string TalkLabel { get; private set; } = "Alt+Espace";
+    public string TalkLabel { get; private set; } = "Alt+Space";
     public string TalkCombo { get; private set; } = "alt+space";
     bool stopOn;
 
@@ -22,9 +22,9 @@ sealed class HotKeys
         // Alt+Espace peut être pris (PowerToys Run, Copilot…) : on essaie des variantes libres
         var tries = new (uint mods, uint vk, string label, string combo)[]
         {
-            (Native.MOD_ALT, 0x20, "Alt+Espace", "alt+space"),
-            (Native.MOD_CONTROL | Native.MOD_ALT, 0x20, "Ctrl+Alt+Espace", "ctrl+alt+space"),
-            (Native.MOD_CONTROL | Native.MOD_SHIFT, 0x20, "Ctrl+Maj+Espace", "ctrl+shift+space"),
+            (Native.MOD_ALT, 0x20, "Alt+Space", "alt+space"),
+            (Native.MOD_CONTROL | Native.MOD_ALT, 0x20, "Ctrl+Alt+Space", "ctrl+alt+space"),
+            (Native.MOD_CONTROL | Native.MOD_SHIFT, 0x20, "Ctrl+Shift+Space", "ctrl+shift+space"),
         };
         foreach (var t in tries)
         {
@@ -36,7 +36,7 @@ sealed class HotKeys
                 return;
             }
         }
-        TalkLabel = "aucun (tous pris)";
+        TalkLabel = "none (all taken)";
         Log.W("aucun raccourci global libre pour parler à Claudio");
     }
 

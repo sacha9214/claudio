@@ -134,7 +134,7 @@ sealed class InputBar
         stopB.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         field.IsReadOnly = !expanded;
         field.IsHitTestVisible = expanded;
-        placeholder.Text = expanded ? "Demande à Claudio…" : (status ?? "Contrôler l'ordinateur");
+        placeholder.Text = expanded ? "Ask Claudio…" : (status ?? "Control the computer");
         placeholder.Opacity = (!expanded && status != null) ? 0.92 : 0.5;
         placeholder.Visibility = field.Text.Length == 0 ? Visibility.Visible : Visibility.Hidden;
     }

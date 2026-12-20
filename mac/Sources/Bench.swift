@@ -43,7 +43,7 @@ final class BenchView: NSView {
         NSColor(calibratedWhite: 0.08, alpha: 1).setFill(); bounds.fill()
         let at: [NSAttributedString.Key: Any] = [.font: NSFont.monospacedDigitSystemFont(ofSize: 18, weight: .semibold),
                                                  .foregroundColor: NSColor.white]
-        NSAttributedString(string: "Test de réaction Claudio — cible \(min(hits.count + 1, goal))/\(goal)  ·  ratés \(misses)",
+        NSAttributedString(string: "Claudio reaction test — target \(min(hits.count + 1, goal))/\(goal)  ·  misses \(misses)",
                            attributes: at).draw(at: CGPoint(x: 20, y: bounds.maxY - 34))
         guard target != .zero else { return }
         BenchView.targetColor.setFill()
@@ -77,8 +77,8 @@ final class Bench {
         let med = s.isEmpty ? 0 : s[s.count / 2]
         let p90 = s.isEmpty ? 0 : s[min(s.count - 1, Int(Double(s.count) * 0.9))]
         let cpm = total > 0 ? Double(hits.count) / total * 60 : 0
-        var out = String(format: "%@ : médiane %.0f ms · p90 %.0f ms · %.0f clics/min", label, med, p90, cpm)
-        out += "\nRepères : Skydive Fastest ≈ 300 clics/min (≈ 200 ms/clic, chiffre OpenAI) · humain ≈ 270 ms (Human Benchmark)"
+        var out = String(format: "%@: median %.0f ms · p90 %.0f ms · %.0f clicks/min", label, med, p90, cpm)
+        out += "\nReference: human ≈ 270 ms (Human Benchmark)"
         if let m = metrics { out += "\n" + m.summary }
         let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Claudio")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -96,7 +96,7 @@ final class Bench {
     /// Plancher du client, sans IA : détecte la cible dans le flux vidéo et clique.
     /// Mesure ce que coûtent capture + détection + clic (tout sauf le modèle).
     func runLocal(done: @escaping (String) -> Void) {
-        view.onDone = { hits, total in done(Bench.report(label: "Plancher client (sans IA)", hits: hits, total: total, metrics: nil)) }
+        view.onDone = { hits, total in done(Bench.report(label: "Client floor (no AI)", hits: hits, total: total, metrics: nil)) }
         open()
         DispatchQueue.global(qos: .userInteractive).async {
             var lastClick = CGPoint(x: -999, y: -999)

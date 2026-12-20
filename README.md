@@ -8,7 +8,7 @@
 > Personal, open source, **unofficial** project. It is not affiliated with Anthropic or OpenAI.
 > It is inspired by the computer-use experience of Skydive (ChatGPT), rebuilt from scratch on the Claude API.
 
-> 🇫🇷 **Language**: voice recognition and the interface are in **French** for now. You can type requests in any language. An English voice mode is a welcome contribution.
+> 🌍 **Language**: the interface is in English. Claudio answers in the language you speak or type to it. Pick the voice recognition language in the ✦ menu › **Voice Language** (English, Français, Español, Deutsch, Italiano, Português, Nederlands); by default it follows your system language.
 
 ## What it can do
 
@@ -42,11 +42,11 @@
 4. Claudio does not open a window: a **✦** icon appears in the notification area (bottom right, ^ arrow) and a small bar appears at the top of the screen.
 5. Add your Claude API credentials (see [below](#claude-api-credentials)).
 6. Allow the microphone: *Settings › Privacy & security › Microphone*: turn on "Let desktop apps access your microphone".
-7. For voice (French):
-   - *Settings › Time & language › Language & region*: add **Français (France)** with speech recognition;
+7. For voice:
+   - *Settings › Time & language › Language & region*: make sure the language you'll speak has speech recognition installed (pick it in the ✦ menu › **Voice Language**);
    - *Settings › Privacy & security › Speech*: turn on **Online speech recognition**.
    - Without these settings, you can still type your requests.
-8. Press **Alt+Space** (or Ctrl+Alt+Space if PowerToys already uses it; the ✦ menu shows the shortcut in use) and say, for example: "ouvre la calculatrice et calcule 12 fois 7".
+8. Press **Alt+Space** (or Ctrl+Alt+Space if PowerToys already uses it; the ✦ menu shows the shortcut in use) and say, for example: "open Calculator and compute 12 times 7".
 
 ### Option B: build it yourself
 
@@ -85,7 +85,7 @@ Requirements: an Apple Silicon Mac (M1 or later) on macOS 15 or later. The glass
 3. Add your Claude API credentials (see [below](#claude-api-credentials)).
 4. Launch **Claudio** from the Applications folder. A small bar appears at the top centre of the screen.
 5. In *System Settings › Privacy & Security*, allow Claudio for **Accessibility**, **Screen & System Audio Recording**, **Microphone** and **Speech Recognition**, then relaunch it.
-6. Press **⌥Space** and talk (or type).
+6. Press **⌥Space** and talk (or type). To change the voice recognition language: ✦ menu › **Voice Language**.
 
 To keep macOS permissions across rebuilds, create a code-signing certificate named **Claudio Local** in *Keychain Access* (*Certificate Assistant › Create a Certificate*, type "Code Signing"). `build.sh` uses it automatically.
 
@@ -109,7 +109,7 @@ Your browser opens, you sign in, and Claudio picks up the token by itself.
 
 1. Go to [platform.claude.com](https://platform.claude.com) (the Claude Console), create an account, add a payment method or credits, then create a key under **API Keys**.
 2. Give it to Claudio in one of three ways:
-   - **Windows**: ✦ menu › *Identifiants Claude API…* (Claude API credentials). The `%APPDATA%\Claudio` folder opens: create a file named `api_key` (no extension) that contains only the key.
+   - **Windows**: ✦ menu › *Claude API Credentials…*. The `%APPDATA%\Claudio` folder opens: create a file named `api_key` (no extension) that contains only the key.
    - **Mac**: create the file `~/.config/claudio/api_key` containing only the key.
    - **Environment variable**:
      - Windows (PowerShell): `setx ANTHROPIC_API_KEY "your-key"`, then restart Claudio.
