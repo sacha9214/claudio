@@ -1,0 +1,20 @@
+# Identifiants : ne jamais publier
+api_key
+*.key
+.env
+.env.*
+credentials*.json
+
+# Compilation
+mac/build/
+windows/**/bin/
+windows/**/obj/
+windows/publish/
+*.app
+*.exe
+*.pdb
+
+# Divers
+.DS_Store
+graphify-out/
+*.log

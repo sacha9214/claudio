@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Claudio.Core", "Claudio.Core\Claudio.Core.csproj", "{E05A9069-D09C-4A27-BBDE-07AB772E74F6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Claudio.Win", "Claudio.Win\Claudio.Win.csproj", "{A4082206-639B-462D-BE1D-1606FDE28993}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Claudio.Tests", "Claudio.Tests\Claudio.Tests.csproj", "{D5DB8761-82BD-44E9-9844-68242783F2F5}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{E05A9069-D09C-4A27-BBDE-07AB772E74F6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E05A9069-D09C-4A27-BBDE-07AB772E74F6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E05A9069-D09C-4A27-BBDE-07AB772E74F6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E05A9069-D09C-4A27-BBDE-07AB772E74F6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A4082206-639B-462D-BE1D-1606FDE28993}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A4082206-639B-462D-BE1D-1606FDE28993}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A4082206-639B-462D-BE1D-1606FDE28993}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A4082206-639B-462D-BE1D-1606FDE28993}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D5DB8761-82BD-44E9-9844-68242783F2F5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D5DB8761-82BD-44E9-9844-68242783F2F5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D5DB8761-82BD-44E9-9844-68242783F2F5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D5DB8761-82BD-44E9-9844-68242783F2F5}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
